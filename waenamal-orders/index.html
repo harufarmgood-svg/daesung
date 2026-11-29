@@ -2017,7 +2017,9 @@ function parseAll(text){
   });
   return res;
 }
-/* 주문ID — 이 기기에 로드된 주문·초안·저장대기 항목의 W최대값 + 1 로 순차 생성 (W72, W73 …) */
+/* 주문ID — 시트에서 불러온 W주문이 있으면 W최대값 + 1 (W72, W73 …),
+   아직 W주문을 하나도 못 불러온 빈 상태면 옛 N날짜-랜덤 형식을 쓴다.
+   (빈 상태에서 W1부터 만들면 시트의 기존 W1 행을 덮어쓸 수 있어서) */
 var ID_WATERMARK=0;
 function orderSeq(id){
   var m=String(id==null?'':id).match(/^W(\d+)$/);
@@ -2035,8 +2037,14 @@ function maxOrderSeq(){
   });
   return mx;
 }
+function legacyId(){
+  var d=new Date();
+  return 'N'+String(d.getFullYear()).slice(2)+pad(d.getMonth()+1)+pad(d.getDate())+'-'+Math.random().toString(36).slice(2,6);
+}
 function newId(){
-  ID_WATERMARK=maxOrderSeq()+1;
+  var max=maxOrderSeq();
+  if(!max)return legacyId();
+  ID_WATERMARK=max+1;
   return 'W'+ID_WATERMARK;
 }
 
