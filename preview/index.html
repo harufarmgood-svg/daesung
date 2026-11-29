@@ -643,9 +643,9 @@
       rows += '<div class="cmp-row' + (n === rec ? ' rec' : '') + '">'
         + '<div class="n">' + n + '개' + (n === rec ? '<i>추천</i>' : '') + '</div>'
         + '<div><b>' + pct(q.margin) + '</b><small>수익률 ' + (q.markup >= 0 ? '+' : '−') + pct(Math.abs(q.markup)) + '</small></div>'
-        + '<div><b>' + (q.profit >= 0 ? '+' : '−') + nf(Math.abs(q.profit)) + '원</b>'
+        + '<div><b>' + signed(q.profit) + '</b>'
         + '<small>1박스 매출 ' + nf(q.revenue) + '원</small>'
-        + '<small>' + (q.boxProfit >= 0 ? '순익 +' : '순익 −') + nf(Math.abs(q.boxProfit)) + '원' + (q.left > 0 ? ' (' + q.left + '개 남음)' : '') + '</small></div>'
+        + '<small>순익 ' + signed(q.boxProfit) + (q.left > 0 ? ' (' + q.left + '개 남음)' : '') + '</small></div>'
         + '</div>';
     }
     $('cmpRows').innerHTML = rows;
