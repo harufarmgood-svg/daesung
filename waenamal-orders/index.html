@@ -1419,6 +1419,10 @@ function applyInvoiceBulk(){
 var MY_NAMES=['나','사장님','왜나말','왜나한테말함','대성농산물'];
 var SYSTEM_RE=/^(타인,\s*기관\s*등의\s*사칭|운영정책을\s*위반|메시지가\s*삭제되었습니다|.{0,24}님이\s*들어왔습니다|.{0,24}님이\s*나갔습니다|.{0,40}님과\s*카카오톡\s*대화\s*$|카카오톡\s*대화\s*내용|\d{1,3}\.\s*$)/;
 var DATEHDR_RE=/^\d{4}년\s*\d{1,2}월\s*\d{1,2}일(\s*[월화수목금토일]요일)?\s*$/;
+/* 카톡이 대화 중간에 끼워 넣는 날짜 구분선 (--------------- 2026년 11월 29일 일요일 ---------------) */
+var DATE_DIV_RE=/^[-=─]{3,}[ \t]*\d{4}년\s*\d{1,2}월\s*\d{1,2}일[^\n]{0,24}[-=─]*$/;
+/* 말풍선을 그릴 수 없을 때 카톡이 넣는 자리표시자 — 주문자로 세면 대화가 쪼개진다 */
+var NOISE_SPEAKER_RE=/^(?:알\s*수\s*없음|카카오톡|안내|시스템|system|kakaotalk)$/i;
 var LABEL_WORDS=/^(성함|이름|연락처|전화번호|휴대폰|핸드폰|전화|번호|주소|받으실\s*주소|받는\s*주소|배송지|수량|박스\s*수|개수|금액|계좌|예금주|입금자명|요청사항|구분|받는\s*분|받으실\s*분|수령인|주문자|방문\s*날짜|시간|날짜|상품|품목)$/;
 var EMPTY_FORM=/(?:^|\n)[ \t]*(?:[•·*‣◦]|[-–—]|\d{1,2}[).])?[ \t]*(?:성함|이름|연락처|전화번호|휴대폰|핸드폰|받으실\s*주소|받는\s*주소|주소|배송지|수량|박스\s*수|개수|받는\s*분)[ \t]*[:：][ \t]*(?=\n|$)/;
 var SELLER_STRONG=/입금자명이\s*다르면|아래\s*계좌로\s*입금해|송장\s*나오면\s*바로\s*톡|행복한\s*주말\s*보내|싱싱한\s*걸로\s*꽉|입금\s*확인되었습니다|토스뱅크\s*1000-1944|현장픽업은|매장은\s*부천|양식대로\s*적어주세요|주문\s*확정\s*도와드릴게요|모둠과일박스\s*택배비는\s*포함|7종\s*모둠과일박스/;
@@ -1440,6 +1444,22 @@ function isOwnerName(who){
 }
 function normText(t){
   return String(t||'').replace(/\r\n?/g,'\n').replace(/\u00a0/g,' ').replace(/[ \t]+\n/g,'\n').replace(/^\s*\n+/,'').replace(/\s+$/,'');
+}
+function isNoiseSpeaker(who){
+  var w=String(who==null?'':who).replace(/[\[\](){}]/g,'').replace(/\s+/g,' ').trim();
+  return !!w&&NOISE_SPEAKER_RE.test(w);
+}
+/* 주문과 무관한 시스템 안내·자리표시자·날짜 구분선인지 */
+function isNoiseLine(line){
+  var t=String(line==null?'':line).replace(/\u200b/g,'').trim();
+  if(!t)return false;
+  if(DATE_DIV_RE.test(t))return true;
+  if(/표시할\s*수\s*없는\s*메시지|메시지\s*전송에\s*실패|삭제된\s*메시지입니다/.test(t))return true;
+  var m=t.match(/^\[([^\[\]]{1,30})\]/);
+  if(m&&isNoiseSpeaker(m[1]))return true;
+  m=t.match(/^\(?\s*([^\[\]():：]{1,12}?)\s*\)?\s*\[:：]/);
+  if(m&&isNoiseSpeaker(m[1]))return true;
+  return false;
 }
 function debullet(t){
   return String(t==null?'':t).replace(/\u200b/g,'')
@@ -1498,6 +1518,7 @@ function splitMessages(text){
     var s=String(lines[i]).replace(/\u200b/g,'').trim();
     if(!s)continue;
     if(DATEHDR_RE.test(s)||SYSTEM_RE.test(s))continue;
+    if(isNoiseLine(s))continue;
     var sp=stripSpeaker(s);
     if(sp.who||sp.time){
       cur={who:sp.who||'',time:sp.time||'',lines:[]};
@@ -1632,14 +1653,14 @@ function splitConversations(text){
     while((m=re.exec(t)))bounds.push({i:m.index,nick:m[1].trim()});
   }
   if(!bounds.length){
-    re=/^[ \t]*[-=]{5,}[ \t]*$/gm;
+    re=/^[ \t]*[-=─]{5,}(?:[ \t]*\[\s*\d{1,3}\s*\][ \t]*[-=─]*)?[ \t]*$/gm;
     while((m=re.exec(t)))bounds.push({i:m.index,nick:''});
   }
   if(bounds.length){
     var out=[];
     for(var i=0;i<bounds.length;i++){
       var s=bounds[i].i,e=(i+1<bounds.length?bounds[i+1].i:t.length);
-      var seg=t.slice(s,e).replace(/^[ \t]*[-=]{5,}[ \t]*\n?/m,'').trim();
+      var seg=t.slice(s,e).replace(/^[ \t]*[-=─]{5,}(?:[ \t]*\[\s*\d{1,3}\s*\][ \t]*[-=─]*)?[ \t]*\n?/m,'').trim();
       if(!seg)continue;
       out.push({nick:bounds[i].nick,text:seg});
     }
@@ -1650,12 +1671,13 @@ function splitConversations(text){
   var names=[];
   msgs.forEach(function(msg){
     if(!msg.who||mine[msg.who]||isOwnerName(msg.who))return;
+    if(isNoiseSpeaker(msg.who))return;
     if(names.indexOf(msg.who)<0)names.push(msg.who);
   });
   if(names.length>=2){
     var blocks=[],cur=null,curName='';
     msgs.forEach(function(msg){
-      var isCust=msg.who&&!mine[msg.who]&&!isOwnerName(msg.who);
+      var isCust=msg.who&&!mine[msg.who]&&!isOwnerName(msg.who)&&!isNoiseSpeaker(msg.who);
       if(isCust&&cur&&msg.who!==curName){
         if(curName)blocks.push(cur);
         cur=null;
@@ -1768,18 +1790,19 @@ function fieldsOf(lines){
     }
   }
   /* 수량 — 명시적 표현만. 시간·계좌·동호수 숫자는 절대 잡지 않는다 */
-  var q=0;
+  var q=0,qx=false;
   lines.forEach(function(t){
     var m;
     m=t.match(/(?:수량|박스\s*수|개수|몇\s*박스)\s*[:：]?\s*(\d{1,2})\s*(?:박스|상자|개|세트)?/);
-    if(m){q=parseInt(m[1],10);return;}
+    if(m){q=parseInt(m[1],10);qx=true;return;}
     m=t.match(/(^|[^0-9])(\d{1,2})\s*(박스|상자|세트)/);
-    if(m){q=parseInt(m[2],10);return;}
+    if(m){q=parseInt(m[2],10);qx=true;return;}
     m=t.match(/^(\d{1,2})\s*개(?:\s*(?:요|입니다|주세요|만))?$/);
-    if(m){q=parseInt(m[1],10);return;}
+    if(m){q=parseInt(m[1],10);qx=true;return;}
     m=t.match(/(^|[^0-9])(한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*(박스|상자)/);
-    if(m){q={'한':1,'두':2,'세':3,'네':4,'다섯':5,'여섯':6,'일곱':7,'여덟':8,'아홉':9,'열':10}[m[2]];return;}
+    if(m){q={'한':1,'두':2,'세':3,'네':4,'다섯':5,'여섯':6,'일곱':7,'여덟':8,'아홉':9,'열':10}[m[2]];qx=true;return;}
   });
+  F.qtyFound=qx&&q>=1&&q<=20;
   if(!q||q<1||q>20)q=1;
   F.qty=q;
   /* 입금자명 */
@@ -1799,6 +1822,20 @@ function fieldsOf(lines){
   return F;
 }
 
+var ORDER_HINT_RE=/주문|입금|송금|이체|박스|택배|픽업|매장|과일|감귤|사과|황금향|단감|샤인|포도|원/;
+/* 성함·연락처·주소·수량·입금자명이 하나도 없어도, 주문 이야기가 담긴 조각이면 살린다.
+   시스템 안내만 남은 조각은 주문이 아니다. */
+function hasOrderContent(rec){
+  var F=(rec&&rec.F)||{};
+  if(F.name||F.phone||F.address||F.payer||F.qtyFound)return true;
+  var lines=(rec&&rec.lines)||[];
+  for(var i=0;i<lines.length;i++){
+    if(isNoiseLine(lines[i]))continue;
+    if(ORDER_HINT_RE.test(lines[i]))return true;
+  }
+  return false;
+}
+
 function parseBlock(block){
   var text=normText(block.text);
   var msgs=splitMessages(text);
@@ -1810,6 +1847,7 @@ function parseBlock(block){
   /* 고객 줄 모으기 — 판매자 메시지와 템플릿 문구는 여기서 전부 걸러진다 */
   var cust=[];
   function addLine(l,who){
+    if(isNoiseLine(l))return;
     var t=debullet(l);
     if(!t)return;
     if(who){
@@ -1839,6 +1877,9 @@ function parseBlock(block){
   var recs=splitRecords(cust).map(function(lines){return {lines:lines,F:fieldsOf(lines)};})
     .filter(function(r){return r.F.name||r.F.phone||r.F.address;});
   if(!recs.length)recs=[{lines:cust,F:fieldsOf(cust)}];
+  /* 시스템 안내·구분선만 남은 조각은 초안 카드로 만들지 않는다 */
+  recs=recs.filter(hasOrderContent);
+  if(!recs.length)return [];
 
   return recs.map(function(rec){
     var F=rec.F,lines=rec.lines;
