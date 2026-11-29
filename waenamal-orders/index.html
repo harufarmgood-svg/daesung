@@ -205,6 +205,22 @@ textarea.paste:focus{border-color:#F4B48B;box-shadow:0 0 0 3px var(--orange-soft
 .linkline{display:flex;gap:6px;align-items:center;background:#F7F4EF;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--ink2);overflow:auto}
 .linkline code{white-space:nowrap}
 
+/* ── 카톡 원문 보기 ── */
+.rawhit{cursor:pointer}
+.rawhit:active{opacity:.55}
+.rawhit .rl{font-style:normal;font-size:10.5px;opacity:.5;margin-left:4px;vertical-align:1px;letter-spacing:0}
+.rawlink{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;border:1px solid #F6C6A6;background:var(--orange-soft);color:var(--orange-d);font-size:11px;font-weight:800;white-space:nowrap;line-height:1.5}
+.rawlink:active{background:#FFE3CE}
+.s-act button.raw{padding:7px 8px;font-size:12px;color:var(--orange-d);border-color:#F6C6A6;background:var(--orange-soft)}
+.rawmeta{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 12px;font-size:13px;line-height:1.55;padding:12px 13px;background:#FCFAF6;border:1px solid var(--line);border-radius:12px;margin-bottom:10px}
+.rawmeta .k{color:var(--muted);font-weight:800;font-size:11.5px;padding-top:2px;white-space:nowrap}
+.rawmeta .v{color:var(--ink);font-weight:600;word-break:break-word}
+.rawmeta .v.memo{color:#7A5A33;font-weight:600}
+.rawmeta .v.mono{font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--ink2)}
+pre.rawview{white-space:pre-wrap;word-break:break-word;background:#FBF8F3;border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin:0;font-size:14px;line-height:1.8;color:var(--ink2);max-height:46vh;overflow:auto;-webkit-overflow-scrolling:touch;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Noto Sans KR",sans-serif;letter-spacing:-.005em}
+pre.rawview.empty{color:var(--muted);font-size:13.5px;text-align:center;padding:28px 16px;line-height:1.6}
+@media(min-width:861px){pre.rawview{max-height:56vh;font-size:14.5px}.rawmeta{font-size:13.5px}}
+
 /* ── 자주 쓰는 문구 ── */
 .ph-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 10px}
 .ph-head .search{flex:1 1 200px;min-width:150px}
@@ -810,6 +826,23 @@ function setup() {
   </div>
 </div>
 
+<!-- 카톡 원문 보기 -->
+<div class="modal" id="rawModal">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="rawTitle">카톡 원문</h2>
+      <button class="xbtn" data-close="raw" aria-label="닫기">✕</button>
+    </div>
+    <div class="rawmeta" id="rawMeta"></div>
+    <pre class="rawview" id="rawBody"></pre>
+    <div class="rowbtns" style="margin-top:12px">
+      <button class="btn primary" id="btnRawCopy">원문 복사</button>
+      <button class="btn ghost" data-close="raw">닫기</button>
+    </div>
+    <p class="note">카톡에서 복사한 내용 그대로입니다. 줄바꿈·이모지도 저장된 모양대로 보여요.</p>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -823,7 +856,7 @@ var PAYS=['입금완료','확인필요','미입금'];
 var SHIPS=['미출고','출고완료'];
 var GSCode=document.getElementById('gsCode').value;
 
-var S={orders:[],settings:{api:'',boxPrice:15900,pickupPrice:10000,myName:'',carrier:'한진택배'},pending:[],filter:'전체',q:'',online:false,syncing:false,lastSync:null,drafts:[],editing:null,phrases:[],phFilter:'전체',phQ:'',phEditing:null,shipFilter:'미출고',shipQ:'',shipSel:{}};
+var S={orders:[],settings:{api:'',boxPrice:15900,pickupPrice:10000,myName:'',carrier:'한진택배'},pending:[],filter:'전체',q:'',online:false,syncing:false,lastSync:null,drafts:[],editing:null,phrases:[],phFilter:'전체',phQ:'',phEditing:null,shipFilter:'미출고',shipQ:'',shipSel:{},rawText:''};
 
 function $(s,r){return (r||document).querySelector(s);}
 function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
@@ -1148,8 +1181,8 @@ function renderRows(){
     return '<div class="orow" data-id="'+esc(o.id)+'">'
       +'<div class="cell c-id"><b>주문ID</b><span class="v num">'+esc(o.id)+'</span></div>'
       +'<div class="cell c-type"><b>구분</b><span class="v">'+typeTag+'</span></div>'
-      +'<div class="cell c-name"><b>성함</b><span class="v">'+esc(o.name||'—')+(o.nickname?'<small>'+esc(o.nickname)+'</small>':'')+'</span>'
-        +(badges?'<span class="badges">'+badges+'</span>':'')+'</div>'
+      +'<div class="cell c-name"><b>성함</b><span class="v rawhit" data-act="raw" title="카톡 원문 보기">'+esc(o.name||'—')+'<i class="rl" aria-hidden="true">💬</i>'+(o.nickname?'<small>'+esc(o.nickname)+'</small>':'')+'</span>'
+        +'<span class="badges">'+badges+'</span></div>'
       +'<div class="cell c-phone"><b>연락처</b><span class="v num">'+esc(o.phone||'—')+'</span></div>'
       +'<div class="cell c-addr"><b>'+(o.type==='매장픽업'?'픽업일시':'주소')+'</b><span class="v">'+esc(o.address||'—')+'</span></div>'
       +'<div class="cell c-amount"><b>금액</b><span class="v num">'+won(o.amount)+'원<span style="color:var(--muted);font-weight:600"> · '+orderBoxes(o)+'박스</span></span>'+itxt+'</div>'
@@ -1286,10 +1319,11 @@ function renderShip(){
     var badges=needsCheck(o)?'<span class="badge warn">확인</span>':'';
     return '<div class="shiprow'+(done?' done':'')+'" data-id="'+esc(o.id)+'">'
       +'<label class="chk"><input type="checkbox" data-ship="sel"'+(S.shipSel[o.id]!==false?' checked':'')+'></label>'
-      +'<div class="s-main"><b>'+esc(o.name||'—')+'</b><span class="s-box">'+orderBoxes(o)+'박스</span>'+(o.nickname?'<small>'+esc(o.nickname)+'</small>':'')+badges+'</div>'
+      +'<div class="s-main"><b class="rawhit" data-ship="raw" title="카톡 원문 보기">'+esc(o.name||'—')+'<i class="rl" aria-hidden="true">💬</i></b><span class="s-box">'+orderBoxes(o)+'박스</span>'+(o.nickname?'<small>'+esc(o.nickname)+'</small>':'')+badges+'</div>'
       +'<div class="s-meta"><span class="ph">'+esc(o.phone||'—')+'</span> <span class="ad">'+esc(o.address||'주소 없음')+'</span></div>'
       +'<div class="s-inv"><input data-ship="invoice" placeholder="송장번호" value="'+esc(o.invoice)+'" autocomplete="off"></div>'
       +'<div class="s-act">'
+        +'<button class="raw" data-ship="raw" title="카톡 원문 보기" aria-label="카톡 원문 보기">💬</button>'
         +'<button class="msg" data-ship="msg">멘트 복사</button>'
         +(done?'<button class="undo" data-ship="undo">출고 취소</button>':'<button class="done" data-ship="done">출고완료</button>')
       +'</div>'
@@ -2226,11 +2260,41 @@ function openEdit(id){
     +'<label>카톡닉네임<input data-f="nickname" value="'+esc(o.nickname)+'"></label>'
     +'<label class="wide">요청사항<textarea data-f="memo">'+esc(o.memo)+'</textarea></label>'
     +'<label class="wide">원문메모<textarea data-f="raw">'+esc(o.raw)+'</textarea></label>'
+    +'<div class="iwide" style="margin-top:-6px"><button type="button" class="rawlink" data-edit="raw">💬 카톡 원문 크게 보기</button></div>'
     +'<label class="wide">주문ID / 등록일시<span class="mono" style="display:block;padding:6px 0;color:var(--muted);font-size:12px">'+esc(o.id)+' · '+esc(o.createdAt)+'</span></label>'
     +'</div>';
   $('#editModal').classList.add('open');
 }
 function closeEdit(){$('#editModal').classList.remove('open');S.editing=null;}
+
+/* ═══════════ 카톡 원문 모달 ═══════════ */
+function openRaw(o){
+  if(!o)return;
+  var raw=String(o.raw==null?'':o.raw).replace(/\r\n?/g,'\n').trim();
+  S.rawText=raw;
+  var memo=String(o.memo==null?'':o.memo).trim();
+  var sum=memo.length>140?memo.slice(0,140).replace(/\s+$/,'')+'…':memo;
+  $('#rawTitle').textContent='카톡 원문'+(o.name?' · '+o.name:'');
+  var meta=[
+    ['성함',o.name||'—',false],
+    ['주문ID',o.id||'—',true],
+    ['닉네임',o.nickname||'—',false],
+    ['요청사항',sum||'—',false]
+  ];
+  $('#rawMeta').innerHTML=meta.map(function(r){
+    return '<span class="k">'+r[0]+'</span><span class="v'+((r[0]==='요청사항'&&sum)?' memo':'')+(r[2]?' mono':'')+'">'+esc(r[1])+'</span>';
+  }).join('');
+  var b=$('#rawBody');
+  b.className='rawview'+(raw?'':' empty');
+  b.textContent=raw||'이 주문에는 저장된 카톡 원문이 없습니다.';
+  var btn=$('#btnRawCopy');
+  btn.disabled=!raw;
+  btn.textContent=raw?'원문 복사':'복사할 원문 없음';
+  $('#rawModal').classList.add('open');
+  var sheet=$('#rawModal .sheet');
+  if(sheet)sheet.scrollTop=0;
+  b.scrollTop=0;
+}
 
 /* ═══════════ 내보내기 ═══════════ */
 function fieldValue(o,k){
@@ -2551,12 +2615,18 @@ function bind(){
     }
   });
   $('#shipList').addEventListener('click',function(e){
-    var btn=e.target.closest('[data-ship]');if(!btn)return;
-    var kind=btn.getAttribute('data-ship');
-    if(kind==='sel')return;
-    var row=btn.closest('.shiprow');if(!row)return;
+    var row=e.target.closest('.shiprow');if(!row)return;
+    var btn=e.target.closest('[data-ship]');
     var id=row.getAttribute('data-id');
     var o=S.orders.filter(function(x){return x.id===id;})[0];if(!o)return;
+    if(!btn){
+      if(e.target.closest('.chk'))return;
+      if(window.getSelection&&String(window.getSelection()))return;
+      openRaw(o);return;
+    }
+    var kind=btn.getAttribute('data-ship');
+    if(kind==='sel')return;
+    if(kind==='raw'){openRaw(o);return;}
     if(kind==='msg'){
       if(!o.invoice){toast('송장번호를 먼저 입력해 주세요',true);return;}
       copyPhrase(invoiceMsg(o));
@@ -2566,11 +2636,16 @@ function bind(){
 
   // 목록 액션
   $('#rows').addEventListener('click',function(e){
-    var btn=e.target.closest('[data-act]');if(!btn)return;
     var row=e.target.closest('.orow');if(!row)return;
     var id=row.getAttribute('data-id');
     var o=S.orders.filter(function(x){return x.id===id;})[0];if(!o)return;
+    var btn=e.target.closest('[data-act]');
+    if(!btn){
+      if(window.getSelection&&String(window.getSelection()))return;
+      openRaw(o);return;
+    }
     var act=btn.getAttribute('data-act');
+    if(act==='raw'){openRaw(o);return;}
     if(act==='pay'){
       var i=PAYS.indexOf(o.payStatus);
       var nx=PAYS[(i+1)%PAYS.length];
@@ -2602,6 +2677,15 @@ function bind(){
     }
   });
   bindItemsEditor($('#editBody'),function(){return S.editing;},function(){});
+  $('#editBody').addEventListener('click',function(e){
+    if(!e.target.closest('[data-edit="raw"]'))return;
+    if(!S.editing)return;
+    openRaw(S.editing);
+  });
+  $('#btnRawCopy').onclick=function(){
+    if(!S.rawText){toast('복사할 원문이 없습니다',true);return;}
+    copyText(S.rawText);
+  };
   $('#btnEditSave').onclick=function(){
     if(!S.editing)return;
     var o=JSON.parse(JSON.stringify(S.editing));
