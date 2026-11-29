@@ -1836,6 +1836,76 @@ function hasOrderContent(rec){
   return false;
 }
 
+/* ── 요청사항(memo) 추출 ──────────────────────────────────────────
+   과일명·구성 변경·배송 요청이 담긴 줄만 요청사항으로 남긴다.
+   '과일주문방법 안내부탁드려요', '결제는 어떻게 하나요??', '주문하고싶어요',
+   '문의드립니다' 같은 첫인사·주문 문의 문장은 요청사항이 아니다. */
+var MEMO_FRUIT=/(샤인|사인머|포도|사과|단감|대봉|황금향|감귤|귤|토마토|한라봉|천혜향|레드향|오렌지|키위|망고|블루베리|딸기|수박|멜론|참외|자두|복숭아|바나나|석류|무화과)/;
+/* '배송·배달'의 '배'를 과일로 오인하지 않도록 조사·공백이 붙은 '배'만 */
+var MEMO_PEAR=/(^|[\s,(])배(?:은|는|를|가|로|좀|도|만|랑|와|과|[\s,.)!~]|$)/;
+var MEMO_CHANGE=/(빼|제외|대신|대체|바꿔|바꾸|교환|말아|넣어|넣고|채워|포함|줄여|늘려|많이|적게|조금|넉넉|푸짐|골고루|덜\s*|한\s*개씩|개씩|추가|크게|큰거|작게|작은거)/;
+var MEMO_DELIV=/(문\s*[앞압밖]|현관|비번|비밀번호|벨|노크|부재|경비실|자유출입|포장|봉투|상태|실한|당도|후숙|선물|리본|그대로|전해|조심히|깨지지|연락)/;
+var MEMO_ASK=/(주문\s*방법|주문방법|결제\s*(?:눈|는|은|방법|어떻게)|어떻게\s*(?:되|돼|하|주문|신청|결제|보내|입금|받)|안내\s*부탁|안내부탁|주문\s*하고\s*싶|주문하고\s*싶|문의\s*드립|문의드립|질문|궁금|여쭤|가격|얼마(?:예요|인가요|에요|임|인지)|안\s*되(죠|나요|는지|겠죠|는)|없(?:겠죠|나요|을까|는지)|어떤|어때(?:요|죠)?\s*[?？]|괜찮(?:나요|을까요|아요)|양식|알려\s*(?:주|줘)|추천)/;
+var MEMO_STRONG=/(빼|제외|대신|대체|바꿔|바꾸|추가|많이|적게|조금|넣어|넣고|줄여|늘려|크게|큰거|작게|작은거)/;
+function memoLineOk(t){
+  var s=String(t||'').trim();
+  if(!s||s.length<3)return false;
+  if(/^[\d\s,.()\/~!?-]+$/.test(s))return false;
+  var hit=(MEMO_FRUIT.test(s)||MEMO_PEAR.test(s))?1:0;
+  if(MEMO_CHANGE.test(s))hit++;
+  if(MEMO_DELIV.test(s))hit++;
+  if(/부탁/.test(s))hit++;
+  if(!hit)return false;
+  /* 문의 문장은 버린다. 단 '빼고/추가' 같은 실제 변경 요청이 섞여 있으면 살린다 */
+  if(MEMO_ASK.test(s)&&!MEMO_STRONG.test(s))return false;
+  return true;
+}
+function memoClean(t){
+  return String(t||'')
+    .replace(/^[•·\-*‣◦]\s*/,'')
+    .replace(/^(요청|요청사항|구성\s*변경|특이사항|기타)\s*[:：]\s*/,'')
+    .replace(/^(주문할게요|주문이요|주문합니다|주문할께요)[\s,.!]*/,'')
+    .replace(/^(안녕하세요|안녕하십니까|안녕하세용|안녕)[!~.,\s]*/,'')
+    .replace(/^사장님[!~.,\s]*/,'')
+    .replace(/^(스레드에서\s*보고|스레드\s*보고|인스타\s*보고|인스타그램\s*보고)[\s,.!~]*/,'')
+    .replace(/^[\(\[]\s*/,'').replace(/\s*[\)\]]$/,'')
+    .trim().slice(0,80);
+}
+function pickMemo(lines){
+  var skipRe=/(입금|송금|이체|계좌|오타|확인\s*부탁|너무\s*좋|좋아서|좋네요)/;
+  var chatRe=/^(감사|고맙|수고|잘\s*부탁|번창|대박|돈\s*많이|행복한|즐거운|좋은\s*(밤|하루|주말)|편안한|이모티콘|사진|넵|네|네네|넵넵|ㅎㅎ|ㅋㅋ|주문\s*(부탁|합니다|할게|할께|드립니다|이요|할래)|택배\s*주문\s*부탁|매장\s*픽업\s*(부탁|예약))/;
+  var reqs=[];
+  function push(t){
+    var r=memoClean(t);
+    if(!r||r.length<3)return;
+    if(chatRe.test(r)||skipRe.test(r))return;
+    if(reqs.indexOf(r)<0)reqs.push(r);
+  }
+  (lines||[]).forEach(function(line){
+    var t=String(line||'').trim();
+    if(t.length<3)return;
+    if(skipRe.test(t))return;
+    if(chatRe.test(t))return;
+    if(sellerContent(t))return;
+    if(phoneScan(t))return;
+    if(/^\d{1,2}\s*(박스|상자|개|세트)/.test(t))return;
+    var labeled=/^(성함|이름|연락처|전화번호|전화|번호|주소|받으실|받는|배송지|수량|박스\s*수|개수|금액|계좌|입금자명|예금주)\s*[:：]/.test(t)
+      ||/^(성함|이름|연락처|전화|주소|받으실|수량|금액|계좌)\s*[:：]?\s*$/.test(t);
+    if(labeled){
+      /* '수량 : 1개 (사인머스캣 빼고 귤제외한 다른과일들로!)' — 괄호 안 요청은 살린다 */
+      (t.match(/\(([^()]{2,80})\)/g)||[]).forEach(function(p){
+        var inner=p.slice(1,-1).trim();
+        if(inner&&memoLineOk(inner))push(inner);
+      });
+      return;
+    }
+    if(addrScore(t)>=4)return;
+    if(!memoLineOk(t))return;
+    push(t);
+  });
+  return reqs.slice(0,3).join(' / ');
+}
+
 function parseBlock(block){
   var text=normText(block.text);
   var msgs=splitMessages(text);
@@ -1861,7 +1931,7 @@ function parseBlock(block){
   if(!cust.length)return [];   /* 판매자 멘트만 있는 조각은 주문이 아니다 */
 
   /* 입금 여부 (대화 전체 기준) */
-  var custSaid=false,mineSaid=false;
+  var custSaid=false,mineSaid=false,formPay=false;
   msgs.forEach(function(msg){
     var tx=msg.lines.join(' ');
     if(msg.who&&(mine[msg.who]||isOwnerName(msg.who))){
@@ -1869,9 +1939,12 @@ function parseBlock(block){
       return;
     }
     if(/(입금\s*(완료|했습니다|했어|했습|했음)|입금했|입금드렸|입금\s*드렸|송금했|이체했|보냈습니다|보냈어요|보냈어|보냄|쏴드렸|쏐어요|보내드렸)/.test(tx))custSaid=true;
+    /* '입금하고 양식전달드립니다'는 '입금했다'와 '입금하고 나서 보낸다' 둘 다로 읽힌다.
+       입금완료로 단정하지 않고 확인필요(통장 확인)로 남긴다. */
+    if(/(입금|송금|이체)\s*(하고|한\s*후|후|하고서|한\s*뒤|한다음|한\s*다음)[^\n]{0,16}양식/.test(tx))formPay=true;
     if(!msg.who&&/입금\s*(확인|완료)\s*(되었|됐|했|드렸)/.test(tx))mineSaid=true;
   });
-  var payStatus=custSaid?'입금완료':(mineSaid?'확인필요':'미입금');
+  var payStatus=custSaid?'입금완료':((mineSaid||formPay)?'확인필요':'미입금');
 
   /* 레코드(주문 건) 나누기 — 한 대화에 주문 두 건이 섞여 있으면 나눈다 */
   var recs=splitRecords(cust).map(function(lines){return {lines:lines,F:fieldsOf(lines)};})
@@ -1898,31 +1971,8 @@ function parseBlock(block){
       }
       if(!when)when=ymd()+' 시간 미정';
     }
-    /* 요청사항 — 판매자 멘트·입금/인사말은 이미 빠져 있고, 요청 문구만 남긴다 */
-    var reqKeys=/(구성|빼|제외|대신|추가|대체|바꿔|바꾸|문\s*[앞압밖]|노크|벨|경비실|자유출입|선물|실한|상태\s*좋|비밀번호|포장|송장|넉넉|많이|적게|골고루|주시는\s*대로|당도|사진|부탁)/;
-    var skipRe=/(입금|송금|이체|계좌|오타|확인\s*부탁|너무\s*좋|좋아서|좋네요)/;
-    var chatRe=/^(감사|고맙|수고|잘\s*부탁|번창|대박|돈\s*많이|행복한|즐거운|좋은\s*(밤|하루|주말)|편안한|이모티콘|사진|넵|네|네네|넵넵|ㅎㅎ|ㅋㅋ|주문\s*(부탁|합니다|할게|할께|드립니다|이요|할래)|택배\s*주문\s*부탁|매장\s*픽업\s*(부탁|예약))/;
-    var reqs=[];
-    lines.forEach(function(t){
-      if(t.length<4)return;
-      if(skipRe.test(t))return;
-      if(chatRe.test(t))return;
-      if(/^(성함|이름|연락처|전화|주소|받으실|수량|금액|계좌)\s*[:：]?/.test(t))return;
-      if(phoneScan(t))return;
-      if(/^\d{1,2}\s*(박스|상자|개|세트)/.test(t))return;
-      if(addrScore(t)>=4)return;
-      if(!reqKeys.test(t))return;
-      var r=t.replace(/^[•·\-*]\s*/,'')
-        .replace(/^(요청|요청사항|구성\s*변경|특이사항)\s*[:：]\s*/,'')
-        .replace(/^(주문할게요|주문이요|주문합니다|주문할께요)[\s,.!]*/,'')
-        .replace(/^(안녕하세요|안녕하십니까|안녕하세용|안녕)[!~.,\s]*/,'')
-        .replace(/^사장님[!~.,\s]*/,'')
-        .replace(/^(스레드에서\s*보고|스레드\s*보고|인스타\s*보고|인스타그램\s*보고)[\s,.!~]*/,'')
-        .slice(0,80);
-      if(!r||chatRe.test(r)||skipRe.test(r))return;
-      if(reqs.indexOf(r)<0)reqs.push(r);
-    });
-    var memo=reqs.slice(0,3).join(' / ');
+    /* 요청사항 — 판매자 멘트·인사말·주문 문의는 빼고 실제 요청만 남긴다 */
+    var memo=pickMemo(lines);
 
     var unit=baseUnit(type);
     var amount=F.qty*unit;
@@ -1967,9 +2017,27 @@ function parseAll(text){
   });
   return res;
 }
+/* 주문ID — 이 기기에 로드된 주문·초안·저장대기 항목의 W최대값 + 1 로 순차 생성 (W72, W73 …) */
+var ID_WATERMARK=0;
+function orderSeq(id){
+  var m=String(id==null?'':id).match(/^W(\d+)$/);
+  return m?parseInt(m[1],10):0;
+}
+function maxOrderSeq(){
+  var mx=ID_WATERMARK;
+  function scan(list){
+    (list||[]).forEach(function(o){var n=orderSeq(o&&o.id);if(n>mx)mx=n;});
+  }
+  scan(S.orders);scan(S.drafts);
+  (S.pending||[]).forEach(function(op){
+    if(!op)return;
+    scan(op.orders);scan(op.order?[op.order]:null);
+  });
+  return mx;
+}
 function newId(){
-  var d=new Date();
-  return 'N'+String(d.getFullYear()).slice(2)+pad(d.getMonth()+1)+pad(d.getDate())+'-'+Math.random().toString(36).slice(2,6);
+  ID_WATERMARK=maxOrderSeq()+1;
+  return 'W'+ID_WATERMARK;
 }
 
 /* ═══════════ 품목 편집 UI ═══════════ */
