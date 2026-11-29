@@ -357,7 +357,7 @@ footer{margin:22px 0 6px;text-align:center;font-size:11.5px;color:#B3A79A;line-h
         <button class="chip" data-f="매장픽업">매장픽업</button>
         <button class="chip" data-f="확인필요">확인필요</button>
       </div>
-      <div class="search"><input id="search" type="search" placeholder="이름·연락처·주소·닉네임 검색" autocomplete="off"></div>
+      <div class="search"><input id="search" type="search" placeholder="이름·연락처·주소·품목 검색" autocomplete="off"></div>
       <div class="tools">
         <button class="tbtn" id="btnCsv">CSV</button>
         <button class="tbtn" id="btnXlsx">엑셀</button>
@@ -371,7 +371,7 @@ footer{margin:22px 0 6px;text-align:center;font-size:11.5px;color:#B3A79A;line-h
       <div class="empty" id="empty" hidden>
         <h3>아직 주문이 없습니다</h3>
         <p>카톡 대화를 붙여넣어 첫 주문을 정리해 보세요.</p>
-        <button class="btn primary" id="btnGoPaste">카톡 붙여넣기</button>
+        <button class="btn primary" id="btnGoPaste">주문 등록하기</button>
       </div>
     </div>
   </section>
@@ -1082,8 +1082,8 @@ function totals(){
   var del=0,pick=0,paid=0,check=0,amt=0,shipped=0,unshipped=0,cfg=0;
   S.orders.forEach(function(o){
     var b=orderBoxes(o);
-    if(o.type==='매장픽업')pick+=b;else del+=b;
-    if(o.ship==='출고완료')shipped+=b;else unshipped+=b;
+    if(o.type==='매장픽업')pick+=b;
+    else{del+=b;if(o.ship==='출고완료')shipped+=b;else unshipped+=b;}
     if(o.payStatus==='입금완료')paid+=Number(o.amount)||0;
     amt+=Number(o.amount)||0;
     if(needsCheck(o))check++;
@@ -1206,8 +1206,8 @@ function renderStatus(){
     ['총 주문',t.n+'<i>건</i>',''],
     ['총 박스',(t.del+t.pick)+'<i>박스</i>',''],
     ['입금완료',won(t.paid)+'<i>원</i>','paid'],
-    ['미출고',t.unshipped+'<i>박스</i>',''],
-    ['출고완료',t.shipped+'<i>박스</i>',''],
+    ['미출고(택배)',t.unshipped+'<i>박스</i>',''],
+    ['출고완료(택배)',t.shipped+'<i>박스</i>',''],
     ['구성변경',t.cfg+'<i>건</i>',''],
     ['확인필요',t.check+'<i>건</i>','check']
   ];
