@@ -625,7 +625,10 @@
       $('aMain').textContent = rec + '개씩 담기';
       values('a', r, 'margin');
       var foot = '1박스 ' + r.bags + '봉지 → 매출 ' + won(r.revenue) + ' · 순이익 ' + signed(r.boxProfit);
-      if (r.left > 0) foot += ' · ' + r.left + '개 남음';
+      if (r.left > 0){
+        foot += r.boxProfit < 0 ? ' · ' + r.left + '개 남으면 손해'
+              : (r.boxProfit === 0 ? ' · ' + r.left + '개 남음 (남는 게 이익)' : ' · ' + r.left + '개 남음');
+      }
       $('aFoot').textContent = foot;
       $('aFoot').className = 'hero-foot' + (r.boxProfit < 0 ? ' neg' : (r.boxProfit === 0 ? ' zero' : ''));
     }
