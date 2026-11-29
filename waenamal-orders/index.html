@@ -1286,8 +1286,8 @@ function renderShip(){
     var badges=needsCheck(o)?'<span class="badge warn">확인</span>':'';
     return '<div class="shiprow'+(done?' done':'')+'" data-id="'+esc(o.id)+'">'
       +'<label class="chk"><input type="checkbox" data-ship="sel"'+(S.shipSel[o.id]!==false?' checked':'')+'></label>'
-      +'<div class="s-main"><b>'+esc(o.name||'—')+'</b>'+(o.nickname?'<small>'+esc(o.nickname)+'</small>':'')+badges+'<span class="s-box">'+orderBoxes(o)+'박스</span></div>'
-      +'<div class="s-meta"><span class="ph">'+esc(o.phone||'—')+'</span><span class="ad">'+esc(o.address||'주소 없음')+'</span></div>'
+      +'<div class="s-main"><b>'+esc(o.name||'—')+'</b><span class="s-box">'+orderBoxes(o)+'박스</span>'+(o.nickname?'<small>'+esc(o.nickname)+'</small>':'')+badges+'</div>'
+      +'<div class="s-meta"><span class="ph">'+esc(o.phone||'—')+'</span> <span class="ad">'+esc(o.address||'주소 없음')+'</span></div>'
       +'<div class="s-inv"><input data-ship="invoice" placeholder="송장번호" value="'+esc(o.invoice)+'" autocomplete="off"></div>'
       +'<div class="s-act">'
         +'<button class="msg" data-ship="msg">멘트 복사</button>'
