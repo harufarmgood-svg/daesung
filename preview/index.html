@@ -95,7 +95,7 @@
   /* chips */
   .chips{display:flex; gap:6px; flex-wrap:wrap;}
   .chip{
-    flex:1 1 56px; min-width:56px; border:1.5px solid var(--line); background:var(--soft);
+    flex:1 1 0; min-width:46px; border:1.5px solid var(--line); background:var(--soft);
     border-radius:12px; padding:10px 4px; font:inherit; font-size:13px; font-weight:800;
     color:var(--text); cursor:pointer; transition:border-color .15s, background .15s, color .15s;
   }
@@ -113,12 +113,20 @@
   }
   .hero-label{font-size:11.5px; font-weight:800; color:#D9C7B4; letter-spacing:-.1px; line-height:1.4;}
   .hero-main{font-size:28px; font-weight:900; color:var(--yellow); margin:7px 0 8px; letter-spacing:-.9px; line-height:1.15;}
-  .hero-sub{font-size:13.5px; font-weight:700; color:#F1E6DA; line-height:1.5;}
+  .hero-sub{font-size:13px; font-weight:700; color:#F1E6DA; line-height:1.5;}
   .hero-sub b{color:var(--yellow); font-weight:900;}
+  .hero-kv{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:2px;}
+  .hero-kv.two{grid-template-columns:1fr 1fr;}
+  .hero-kv span{display:block; font-size:10.5px; font-weight:700; color:#C2B4A6; letter-spacing:-.1px;}
+  .hero-kv b{display:block; font-size:16.5px; font-weight:900; color:#fff; margin-top:3px; letter-spacing:-.4px;}
+  .hero-kv b.hl{color:var(--yellow);}
+  .hero-kv b.neg{color:#FFB4A2;}
   .hero-foot{
     margin-top:11px; padding-top:10px; border-top:1px dashed rgba(255,255,255,.18);
     font-size:12.5px; font-weight:700; color:#C9BCAF; line-height:1.55;
   }
+  .hero-foot.neg{color:#FFB4A2;}
+  .hero-foot.zero{color:#F3D49E;}
 
   /* comparison */
   .cmp-head{
@@ -232,8 +240,8 @@
     </section>
 
     <div class="mode-switch">
-      <button class="mode active" id="modeBtnA" onclick="setMode('A')">목표 마진 → 개수</button>
-      <button class="mode" id="modeBtnB" onclick="setMode('B')">개수·가격 → 마진</button>
+      <button class="mode active" id="modeBtnA" onclick="setMode('A')">목표 마진으로 개수</button>
+      <button class="mode" id="modeBtnB" onclick="setMode('B')">개수·가격으로 마진</button>
     </div>
 
     <!-- 모드 A -->
@@ -269,7 +277,12 @@
       <section class="hero">
         <div class="hero-label" id="aLabel">목표 마진 25% · 5,000원에 팔 때</div>
         <div class="hero-main" id="aMain">7개씩 담기</div>
-        <div class="hero-sub" id="aSub">마진 30.0% (수익률 +42.9%) · 봉지 순이익 1,500원</div>
+        <div class="hero-sub hidden" id="aSub"></div>
+        <div class="hero-kv" id="aKv">
+          <div><span>마진율</span><b id="aMargin">30.0%</b></div>
+          <div><span>봉지 순이익</span><b id="aProfit">+1,500원</b></div>
+          <div><span>수익률</span><b id="aMarkup">+42.9%</b></div>
+        </div>
         <div class="hero-foot" id="aFoot">1박스 5봉지 → 매출 25,000원 · 순이익 +5,000원 · 5개 남음</div>
       </section>
 
@@ -310,13 +323,16 @@
       <section class="hero">
         <div class="hero-label" id="bLabel">6개 · 10,000원에 팔면</div>
         <div class="hero-main" id="bMain">마진 70.0%</div>
-        <div class="hero-sub" id="bSub">봉지 원가 3,000원 · 순이익 7,000원</div>
+        <div class="hero-sub hidden" id="bSub"></div>
+        <div class="hero-kv" id="bKv">
+          <div><span>봉지 원가</span><b id="bCost">3,000원</b></div>
+          <div><span>봉지 순이익</span><b id="bProfit">+7,000원</b></div>
+          <div><span>수익률</span><b id="bMarkup">+233.3%</b></div>
+        </div>
         <div class="hero-foot" id="bFoot">1박스 40개 → 6봉지 판매 · 4개 남음</div>
       </section>
 
       <div class="stats" id="bStats">
-        <div class="stat"><span>봉지당 원가</span><b id="bCost">3,000원</b></div>
-        <div class="stat"><span>봉지당 순이익</span><b class="good" id="bProfit">+7,000원</b></div>
         <div class="stat"><span>1박스 총 매출</span><b id="bRev">60,000원</b></div>
         <div class="stat"><span>1박스 총 순이익</span><b class="good" id="bBoxProfit">+40,000원</b></div>
       </div>
@@ -378,12 +394,15 @@
       <div class="hero-label" id="cLabel">15,900원에 팔 때 (1박스 총원가 0원)</div>
       <div class="hero-main" id="cMain">원가를 넣어 주세요</div>
       <div class="hero-sub" id="cSub">품목·부자재·택배비를 넣으면 바로 계산돼요</div>
+      <div class="hero-kv hidden" id="cKv">
+        <div><span>박스당 총원가</span><b id="cCost">0원</b></div>
+        <div><span>박스당 순이익</span><b id="cProfit">0원</b></div>
+        <div><span>수익률</span><b id="cMarkup">0.0%</b></div>
+      </div>
       <div class="hero-foot hidden" id="cFoot"></div>
     </section>
 
     <div class="stats" id="cStats">
-      <div class="stat"><span>박스당 총원가</span><b id="cCost">0원</b></div>
-      <div class="stat"><span>박스당 순이익</span><b id="cProfit">0원</b></div>
       <div class="stat"><span>전체 매출</span><b id="cRev">0원</b></div>
       <div class="stat"><span>전체 순이익</span><b id="cAllProfit">0원</b></div>
     </div>
@@ -448,7 +467,8 @@
   function nf(n){ return (Math.round(Number(n) || 0)).toLocaleString('ko-KR'); }
   function won(n){ return nf(n) + '원'; }
   function pct(n){ return (Math.round((Number(n) || 0) * 10) / 10).toFixed(1) + '%'; }
-  function signed(n){ return (n >= 0 ? '+' : '−') + nf(Math.abs(n)) + '원'; }
+  function signed(n){ return n === 0 ? '0원' : (n > 0 ? '+' : '−') + nf(Math.abs(n)) + '원'; }
+  function signedPct(n){ return n === 0 ? '0.0%' : (n > 0 ? '+' : '−') + pct(Math.abs(n)); }
   function cls(n){ return n >= 0 ? 'good' : 'bad'; }
 
   function paint(el){
@@ -579,14 +599,14 @@
 
     if (c.unit <= 0 || c.cnt <= 0){
       $('aMain').textContent = '원가와 개수를 넣어 주세요';
-      $('aSub').textContent = '1박스 원가와 총 개수를 넣으면 바로 계산돼요';
+      message('a', '1박스 원가와 총 개수를 넣으면 바로 계산돼요');
       $('aFoot').textContent = '';
       $('cmpRows').innerHTML = '<div class="empty">값을 넣으면 개수별 마진이 표로 나옵니다.</div>';
       return;
     }
     if (price <= 0 || target <= 0){
       $('aMain').textContent = '판매가·목표 마진을 골라주세요';
-      $('aSub').textContent = '개당 원가 ' + won(c.unit) + ' · 1박스 ' + nf(c.cnt) + '개';
+      message('a', '개당 원가 ' + won(c.unit) + ' · 1박스 ' + nf(c.cnt) + '개');
       $('aFoot').textContent = '';
       $('cmpRows').innerHTML = '<div class="empty">판매가와 목표 마진을 고르면 개수별 마진이 나옵니다.</div>';
       return;
@@ -599,14 +619,16 @@
 
     if (!ok){
       $('aMain').textContent = '이 가격엔 목표 마진이 안 나와요';
-      $('aSub').textContent = '봉지 하나 원가가 판매가보다 큽니다 · 개당 원가 ' + won(c.unit);
+      message('a', '봉지 하나 원가가 판매가보다 큽니다 · 개당 원가 ' + won(c.unit));
+      $('aFoot').textContent = '';
     } else {
       $('aMain').textContent = rec + '개씩 담기';
-      $('aSub').innerHTML = '<b>마진 ' + pct(r.margin) + '</b> (수익률 ' + (r.markup >= 0 ? '+' : '−') + pct(Math.abs(r.markup)) + ') · 봉지 순이익 ' + signed(r.profit);
+      values('a', r, 'margin');
+      var foot = '1박스 ' + r.bags + '봉지 → 매출 ' + won(r.revenue) + ' · 순이익 ' + signed(r.boxProfit);
+      if (r.left > 0) foot += ' · ' + r.left + '개 남음';
+      $('aFoot').textContent = foot;
+      $('aFoot').className = 'hero-foot' + (r.boxProfit < 0 ? ' neg' : (r.boxProfit === 0 ? ' zero' : ''));
     }
-    var foot = '1박스 ' + r.bags + '봉지 → 매출 ' + won(r.revenue) + ' · 순이익 ' + signed(r.boxProfit);
-    if (r.left > 0) foot += ' · ' + r.left + '개 남음';
-    $('aFoot').textContent = foot;
 
     /* 앞뒤 정수 개수 표 */
     var start = rec - 2;
@@ -635,7 +657,7 @@
 
     if (c.unit <= 0 || c.cnt <= 0){
       $('bMain').textContent = '원가와 개수를 넣어 주세요';
-      $('bSub').textContent = '1박스 원가와 총 개수를 넣으면 바로 계산돼요';
+      message('b', '1박스 원가와 총 개수를 넣으면 바로 계산돼요');
       $('bFoot').textContent = '';
       $('bStats').classList.add('hidden');
       return;
@@ -643,10 +665,8 @@
     $('bStats').classList.remove('hidden');
     if (n <= 0 || price <= 0){
       $('bMain').textContent = '개수와 가격을 넣어 주세요';
-      $('bSub').textContent = '개당 원가 ' + won(c.unit) + ' · 1박스 ' + nf(c.cnt) + '개';
+      message('b', '개당 원가 ' + won(c.unit) + ' · 1박스 ' + nf(c.cnt) + '개');
       $('bFoot').textContent = '';
-      $('bCost').textContent = '–';
-      $('bProfit').textContent = '–';
       $('bRev').textContent = '–';
       $('bBoxProfit').textContent = '–';
       return;
@@ -654,17 +674,41 @@
 
     var q = bagMath(n, price, c);
     $('bMain').textContent = '마진 ' + pct(q.margin);
-    $('bSub').innerHTML = '봉지 원가 ' + won(q.cost) + ' · 순이익 ' + signed(q.profit)
-      + ' (수익률 ' + (q.markup >= 0 ? '+' : '−') + pct(Math.abs(q.markup)) + ')';
+    values('b', q, 'cost');
     $('bFoot').textContent = '1박스 ' + nf(c.cnt) + '개 → ' + q.bags + '봉지 판매'
       + (q.left > 0 ? ' · ' + q.left + '개 남음' : ' · 남김없이 판매');
+    $('bFoot').className = 'hero-foot' + (q.boxProfit < 0 ? ' neg' : (q.boxProfit === 0 ? ' zero' : ''));
 
-    $('bCost').textContent = won(q.cost);
-    $('bProfit').textContent = signed(q.profit);
-    $('bProfit').className = cls(q.profit);
     $('bRev').textContent = won(q.revenue);
     $('bBoxProfit').textContent = signed(q.boxProfit);
     $('bBoxProfit').className = cls(q.boxProfit);
+  }
+
+  /* 히어로 : 메시지 모드 */
+  function message(which, text){
+    $(which + 'Sub').textContent = text;
+    $(which + 'Sub').classList.remove('hidden');
+    $(which + 'Kv').classList.add('hidden');
+  }
+
+  /* 히어로 : 숫자 모드 (kind: 'margin' = A형, 'cost' = B형) */
+  function values(which, r, kind){
+    $(which + 'Sub').classList.add('hidden');
+    $(which + 'Kv').classList.remove('hidden');
+    if (kind === 'margin'){
+      $('aMargin').textContent = pct(r.margin);
+      $('aMargin').className = r.margin < 0 ? 'neg' : 'hl';
+      $('aProfit').textContent = signed(r.profit);
+      $('aProfit').className = r.profit < 0 ? 'neg' : '';
+      $('aMarkup').textContent = signedPct(r.markup);
+      $('aMarkup').className = r.markup < 0 ? 'neg' : '';
+    } else {
+      $('bCost').textContent = won(r.cost);
+      $('bProfit').textContent = signed(r.profit);
+      $('bProfit').className = r.profit < 0 ? 'neg' : '';
+      $('bMarkup').textContent = signedPct(r.markup);
+      $('bMarkup').className = r.markup < 0 ? 'neg' : '';
+    }
   }
 
   /* ---------- 탭2 계산 ---------- */
@@ -686,9 +730,9 @@
     if (total <= 0){
       $('cMain').textContent = '원가를 넣어 주세요';
       $('cSub').textContent = '품목·부자재·택배비를 넣으면 바로 계산돼요';
+      $('cSub').classList.remove('hidden');
+      $('cKv').classList.add('hidden');
       $('cFoot').classList.add('hidden');
-      $('cCost').textContent = '–';
-      $('cProfit').textContent = '–';
       $('cRev').textContent = '–';
       $('cAllProfit').textContent = '–';
     } else {
@@ -696,15 +740,18 @@
       var margin = price > 0 ? (profit / price) * 100 : 0;
       var markup = (profit / total) * 100;
       $('cMain').textContent = price > 0 ? '마진 ' + pct(margin) : '판매가를 넣어 주세요';
-      $('cSub').innerHTML = '박스당 순이익 <b>' + signed(profit) + '</b> (수익률 '
-        + (markup >= 0 ? '+' : '−') + pct(Math.abs(markup)) + ')';
+      $('cSub').classList.add('hidden');
+      $('cKv').classList.remove('hidden');
+      $('cCost').textContent = won(total);
+      $('cProfit').textContent = signed(profit);
+      $('cProfit').className = profit < 0 ? 'neg' : '';
+      $('cMarkup').textContent = signedPct(markup);
+      $('cMarkup').className = markup < 0 ? 'neg' : '';
       $('cFoot').classList.remove('hidden');
       $('cFoot').textContent = nf(qty) + '박스 → 매출 ' + won(price * qty)
         + ' · 총 순이익 ' + signed(profit * qty);
+      $('cFoot').className = 'hero-foot' + (profit < 0 ? ' neg' : (profit === 0 ? ' zero' : ''));
 
-      $('cCost').textContent = won(total);
-      $('cProfit').textContent = signed(profit);
-      $('cProfit').className = cls(profit);
       $('cRev').textContent = won(price * qty);
       $('cAllProfit').textContent = signed(profit * qty);
       $('cAllProfit').className = cls(profit * qty);
