@@ -1275,6 +1275,26 @@ function renderStatus(){
 
 /* ═══════════ 출고·송장 ═══════════ */
 function isDeliv(o){return o.type!=='매장픽업';}
+/* 출고 목록 정렬 — 시트의 주문ID(W번호) 숫자 순과 똑같이 맞춘다.
+   W4-1 → W4-2 → W5, W9 → W10 → W19 → W21 … (문자열 정렬로는 W1, W10, W2 로 섞였다)
+   W로 시작하지 않는 옛 ID(N날짜-랜덤)는 W 주문들 뒤에 등록순으로 둔다. */
+function shipIdKey(o){
+  var m=String(o&&o.id!=null?o.id:'').match(/^W(\d+)(?:-(\d+))?$/);
+  return m?{num:parseInt(m[1],10),sub:m[2]?parseInt(m[2],10):0}:null;
+}
+function shipCmp(a,b){
+  var ka=shipIdKey(a),kb=shipIdKey(b);
+  if(ka&&!kb)return -1;
+  if(!ka&&kb)return 1;
+  if(ka&&kb){
+    if(ka.num!==kb.num)return ka.num-kb.num;
+    if(ka.sub!==kb.sub)return ka.sub-kb.sub;
+  }
+  var ca=a.createdAt||'',cb=b.createdAt||'';
+  if(ca!==cb)return ca<cb?-1:1;
+  var ia=String(a.id==null?'':a.id),ib=String(b.id==null?'':b.id);
+  return ia===ib?0:(ia<ib?-1:1);
+}
 function shipList(){
   var list=S.orders.filter(isDeliv);
   if(S.shipFilter==='미출고')list=list.filter(function(o){return o.ship!=='출고완료';});
@@ -1283,11 +1303,7 @@ function shipList(){
   if(q)list=list.filter(function(o){
     return [o.name,o.phone,o.nickname,o.address,o.memo,o.invoice,o.id].join(' ').toLowerCase().indexOf(q)>=0;
   });
-  return list.sort(function(a,b){
-    var ca=a.createdAt||'',cb=b.createdAt||'';
-    if(ca!==cb)return ca<cb?-1:1;
-    return String(a.id)<String(b.id)?-1:1;
-  });
+  return list.sort(shipCmp);
 }
 function shipSelected(){
   return shipList().filter(function(o){return S.shipSel[o.id]!==false;});
