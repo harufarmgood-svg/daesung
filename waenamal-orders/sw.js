@@ -1,4 +1,4 @@
-const CACHE = 'wnm-orders-v11';
+const CACHE = 'wnm-orders-v12';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-180.png'];
 
 self.addEventListener('install', (e) => {
